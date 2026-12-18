@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para ti</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(232, 121, 145, 0.22), transparent 55%),
+        linear-gradient(165deg, #fdf7f5 0%, #f6e7ea 55%, #efe0e4 100%);
+      color: #3a2429;
+      font-family: Georgia, "Times New Roman", serif;
+      text-align: center;
+      padding: 24px;
+      overflow: hidden;
+      position: relative;
+    }
+    .lace {
+      position: fixed;
+      inset: 22px;
+      border: 1px solid rgba(176, 86, 108, 0.18);
+      border-radius: 28px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Jardín continuo conectando las 4 esquinas */
+    .garden-vine {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.88;
+      filter: drop-shadow(0 4px 10px rgba(120, 145, 118, 0.16));
+    }
+    .vine-top, .vine-bottom {
+      left: 72px;
+      right: 72px;
+      height: 44px;
+      width: calc(100% - 144px);
+    }
+    .vine-top { top: 4px; }
+    .vine-bottom { bottom: 4px; transform: scaleY(-1); }
+
+    .vine-left, .vine-right {
+      top: 72px;
+      bottom: 72px;
+      width: 44px;
+      height: calc(100% - 144px);
+    }
+    .vine-left { left: 4px; }
+    .vine-right { right: 4px; transform: scaleX(-1); }
+
+    /* Rosas decorativas en las esquinas */
+    .corner-rose {
+      position: fixed;
+      width: 84px;
+      height: 84px;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.94;
+      filter: drop-shadow(0 6px 12px rgba(176, 86, 108, 0.15));
+    }
+    .rose-tl { top: 4px; left: 4px; }
+    .rose-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+    .rose-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+    .rose-br { bottom: 4px; right: 4px; transform: scale(-1, -1); }
+
+    #fx {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .stage {
+      position: relative;
+      z-index: 2;
+      max-width: 600px;
+      width: 100%;
+      min-height: 420px;
+      display: grid;
+      place-items: center;
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      padding: 16px;
+    }
+    .scene.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Decoración botánica sobre las preguntas */
+    .q-garland {
+      width: 190px;
+      height: 28px;
+      margin-bottom: 10px;
+      opacity: 0.85;
+    }
+    .q-card {
+      position: relative;
+      padding: 20px 26px 18px;
+      border-radius: 26px;
+      background: rgba(255, 252, 253, 0.56);
+      border: 1px solid rgba(196, 77, 105, 0.16);
+      box-shadow: 0 12px 32px rgba(164, 72, 96, 0.08);
+      backdrop-filter: blur(4px);
+    }
+    .final-top {
+      font-size: clamp(1.55rem, 4.4vw, 2.15rem);
+      font-weight: 400;
+      color: #5b2d38;
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+    h1 {
+      font-size: clamp(1.85rem, 5.8vw, 2.85rem);
+      font-weight: 400;
+      line-height: 1.18;
+      color: #381f25;
+      text-shadow: 0 8px 26px rgba(201, 96, 122, 0.18);
+    }
+    h1 em {
+      color: #c44d69;
+      font-style: italic;
+      border-bottom: 1.5px solid rgba(196, 77, 105, 0.35);
+      padding-bottom: 2px;
+    }
+
+    /* Polar (We Bare Bears) */
+    .bear-lane {
+      position: fixed;
+      left: 0;
+      bottom: 30px;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 1;
+      transform: translateX(-160px);
+      transition: opacity 0.85s ease;
+    }
+    .bear-lane.walking {
+      animation: walkToCenter 2.4s linear forwards;
+    }
+    .bear-lane.seated {
+      transform: translateX(calc(50vw - 75px));
+      animation: none;
+    }
+    .bear-lane.fade-out {
+      opacity: 0;
+    }
+    .bear {
+      width: 150px;
+      height: 138px;
+      overflow: visible;
+      filter: drop-shadow(0 8px 14px rgba(58, 36, 41, 0.14));
+    }
+    .bear-body {
+      transform-origin: 75px 105px;
+      transition: transform 0.35s ease;
+    }
+    .bear-lane.walking .bear-body {
+      animation: bearBob 0.42s ease-in-out infinite;
+    }
+    .bear-lane.seated .bear-body {
+      transform: translateY(5px) scaleY(0.96);
+    }
+    .bear-lane.walking .foot-l {
+      transform-origin: 58px 111px;
+      animation: legLeft 0.42s ease-in-out infinite;
+    }
+    .bear-lane.walking .foot-r {
+      transform-origin: 92px 111px;
+      animation: legRight 0.42s ease-in-out infinite;
+    }
+    .bear-lane.crying .bear-body {
+      animation: bearSob 0.95s ease-in-out infinite;
+    }
+    .bear-lane.happy .bear-body {
+      animation: bearHappySmile 0.65s ease-in-out infinite;
+    }
+    .bear-lane.happy.finale-jump .bear-body {
+      animation: bearFinaleJump 0.46s ease-in-out infinite;
+    }
+
+    .tear {
+      opacity: 0;
+      fill: #6ec1ff;
+    }
+    .bear-lane.crying .tear {
+      animation: tearDrop 1s ease-in infinite;
+    }
+    .bear-lane.crying .tear-r {
+      animation-delay: 0.35s;
+    }
+
+    .mini-heart {
+      opacity: 0;
+      fill: #e63956;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .bear-lane.happy .mini-heart {
+      animation: heartFloat 1.3s ease-out infinite;
+    }
+    .bear-lane.happy .h2 { animation-delay: 0.42s; }
+    .bear-lane.happy .h3 { animation-delay: 0.84s; }
+
+    @keyframes walkToCenter {
+      0%   { transform: translateX(-160px); }
+      100% { transform: translateX(calc(50vw - 75px)); }
+    }
+    @keyframes bearBob {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-5px) rotate(2deg); }
+    }
+    @keyframes legLeft {
+      0%, 100% { transform: translateX(-7px) translateY(-4px); }
+      50% { transform: translateX(7px) translateY(2px); }
+    }
+    @keyframes legRight {
+      0%, 100% { transform: translateX(7px) translateY(2px); }
+      50% { transform: translateX(-7px) translateY(-4px); }
+    }
+    @keyframes bearSob {
+      0%, 100% { transform: translateY(5px) scaleY(0.95); }
+      50% { transform: translateY(9px) scaleY(0.91); }
+    }
+    @keyframes bearHappySmile {
+      0%, 100% { transform: translateY(3px) scale(1); }
+      50% { transform: translateY(-5px) scale(1.04); }
+    }
+    @keyframes bearFinaleJump {
+      0%, 100% { transform: translateY(2px) scale(1.02, 0.96); }
+      50% { transform: translateY(-22px) scale(0.97, 1.06) rotate(-3deg); }
+    }
+    @keyframes tearDrop {
+      0% { opacity: 0.95; transform: translateY(0) scale(0.85); }
+      100% { opacity: 0; transform: translateY(24px) scale(1.08); }
+    }
+    @keyframes heartFloat {
+      0% { opacity: 0; transform: translate(0, 0) scale(0.45); }
+      25% { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--dx, 14px), -46px) scale(1.15); }
+    }
+
+    .actions {
+      position: relative;
+      width: 100%;
+      height: 116px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 18px;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.86);
+      color: #482730;
+      border: 1px solid rgba(196, 77, 105, 0.38);
+      padding: 11px 22px;
+      font-family: system-ui, sans-serif;
+      font-size: 11.5px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(180, 82, 106, 0.12);
+      transition: transform 0.18s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+    .btn-ok:hover {
+      transform: translateY(-2px);
+      border-color: #c44d69;
+      background: rgba(224, 108, 136, 0.18);
+    }
+    .btn-dodge {
+      position: relative;
+      z-index: 20;
+      transition: left 0.16s ease, top 0.16s ease, transform 0.16s ease;
+    }
+    .btn-dodge.escaped {
+      position: fixed;
+    }
+    .frase-intermedia {
+      font-size: clamp(1.25rem, 3.6vw, 1.65rem);
+      line-height: 1.72;
+      color: #5b2d38;
+      max-width: 460px;
+      font-style: italic;
+    }
+    .frase-fondo {
+      margin-top: 14px;
+      font-size: 1.15rem;
+      line-height: 1.76;
+      color: rgba(88, 43, 55, 0.85);
+      max-width: 460px;
+      font-style: italic;
+    }
+    .monogram {
+      width: 268px;
+      height: 268px;
+      overflow: visible;
+      filter: drop-shadow(0 10px 22px rgba(196, 77, 105, 0.24));
+    }
+    .draw-path {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1800;
+      stroke-dashoffset: 1800;
+    }
+    .scene.active .heart-outline {
+      stroke: #c44d69;
+      stroke-width: 2.1;
+      animation: drawStroke 2.1s ease forwards;
+    }
+    .scene.active .heart-halo {
+      stroke: rgba(196, 77, 105, 0.48);
+      stroke-width: 1.3;
+      animation: drawStroke 2.5s ease 0.25s forwards;
+    }
+    .scene.active .sig-m {
+      stroke: #6f2d3b;
+      stroke-width: 4.2;
+      filter: drop-shadow(0 3px 2px rgba(90, 32, 46, 0.25));
+      animation: drawStroke 2.8s cubic-bezier(0.22, 1, 0.36, 1) 0.7s forwards;
+    }
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="lace"></div>
+
+  <!-- Ramitas conectando las esquinas como jardín -->
+  <svg class="garden-vine vine-top" viewBox="0 0 800 44" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 24 Q100 6 200 24 T400 24 T600 24 T800 24" fill="none" stroke="#7d987a" stroke-width="2.2" />
+    <g fill="#8ea88b">
+      <ellipse cx="95" cy="14" rx="11" ry="5" transform="rotate(-18 95 14)" />
+      <ellipse cx="205" cy="14" rx="11" ry="5" transform="rotate(18 205 14)" />
+      <ellipse cx="305" cy="14" rx="11" ry="5" transform="rotate(-18 305 14)" />
+      <ellipse cx="405" cy="14" rx="11" ry="5" transform="rotate(18 405 14)" />
+      <ellipse cx="505" cy="14" rx="11" ry="5" transform="rotate(-18 505 14)" />
+      <ellipse cx="605" cy="14" rx="11" ry="5" transform="rotate(18 605 14)" />
+      <ellipse cx="705" cy="14" rx="11" ry="5" transform="rotate(-18 705 14)" />
+    </g>
+    <g fill="#f2b4c4">
+      <circle cx="150" cy="21" r="4.2" />
+      <circle cx="400" cy="24" r="4.8" />
+      <circle cx="650" cy="21" r="4.2" />
+    </g>
+  </svg>
+
+  <svg class="garden-vine vine-bottom" viewBox="0 0 800 44" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 24 Q100 6 200 24 T400 24 T600 24 T800 24" fill="none" stroke="#7d987a" stroke-width="2.2" />
+    <g fill="#8ea88b">
+      <ellipse cx="115" cy="14" rx="11" ry="5" transform="rotate(-16 115 14)" />
+      <ellipse cx="255" cy="14" rx="11" ry="5" transform="rotate(16 255 14)" />
+      <ellipse cx="400" cy="14" rx="11" ry="5" transform="rotate(-16 400 14)" />
+      <ellipse cx="545" cy="14" rx="11" ry="5" transform="rotate(16 545 14)" />
+      <ellipse cx="685" cy="14" rx="11" ry="5" transform="rotate(-16 685 14)" />
+    </g>
+    <g fill="#ffd86b">
+      <circle cx="200" cy="22" r="4" />
+      <circle cx="600" cy="22" r="4" />
+    </g>
+  </svg>
+
+  <svg class="garden-vine vine-left" viewBox="0 0 44 600" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M24 0 Q6 100 24 200 T24 400 T24 600" fill="none" stroke="#7d987a" stroke-width="2.2" />
+    <g fill="#8ea88b">
+      <ellipse cx="14" cy="105" rx="5" ry="11" transform="rotate(-16 14 105)" />
+      <ellipse cx="14" cy="255" rx="5" ry="11" transform="rotate(16 14 255)" />
+      <ellipse cx="14" cy="405" rx="5" ry="11" transform="rotate(-16 14 405)" />
+    </g>
+  </svg>
+
+  <svg class="garden-vine vine-right" viewBox="0 0 44 600" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M24 0 Q6 100 24 200 T24 400 T24 600" fill="none" stroke="#7d987a" stroke-width="2.2" />
+    <g fill="#8ea88b">
+      <ellipse cx="14" cy="105" rx="5" ry="11" transform="rotate(-16 14 105)" />
+      <ellipse cx="14" cy="255" rx="5" ry="11" transform="rotate(16 14 255)" />
+      <ellipse cx="14" cy="405" rx="5" ry="11" transform="rotate(-16 14 405)" />
+    </g>
+  </svg>
+
+  <!-- Rosas decorativas en las 4 esquinas -->
+  <svg class="corner-rose rose-tl" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M56 52 C74 44, 88 56, 82 72 C68 74, 56 66, 56 52 Z" fill="#8fa88b" opacity="0.88" />
+    <path d="M46 60 C34 76, 44 92, 60 86 C64 74, 58 62, 46 60 Z" fill="#7c9678" opacity="0.88" />
+    <circle cx="44" cy="44" r="21" fill="#e99cb0" />
+    <circle cx="38" cy="40" r="15" fill="#f3b6c6" />
+    <path d="M32 42 C32 31, 50 30, 52 42 C54 53, 40 58, 36 48" fill="none" stroke="#b95872" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M41 44 C41 38, 49 38, 49 44 C49 49, 43 51, 42 46" fill="none" stroke="#9e3f59" stroke-width="2.1" stroke-linecap="round" />
+  </svg>
+  <svg class="corner-rose rose-tr" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M56 52 C74 44, 88 56, 82 72 C68 74, 56 66, 56 52 Z" fill="#8fa88b" opacity="0.88" />
+    <path d="M46 60 C34 76, 44 92, 60 86 C64 74, 58 62, 46 60 Z" fill="#7c9678" opacity="0.88" />
+    <circle cx="44" cy="44" r="21" fill="#e99cb0" />
+    <circle cx="38" cy="40" r="15" fill="#f3b6c6" />
+    <path d="M32 42 C32 31, 50 30, 52 42 C54 53, 40 58, 36 48" fill="none" stroke="#b95872" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M41 44 C41 38, 49 38, 49 44 C49 49, 43 51, 42 46" fill="none" stroke="#9e3f59" stroke-width="2.1" stroke-linecap="round" />
+  </svg>
+  <svg class="corner-rose rose-bl" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M56 52 C74 44, 88 56, 82 72 C68 74, 56 66, 56 52 Z" fill="#8fa88b" opacity="0.88" />
+    <path d="M46 60 C34 76, 44 92, 60 86 C64 74, 58 62, 46 60 Z" fill="#7c9678" opacity="0.88" />
+    <circle cx="44" cy="44" r="21" fill="#e99cb0" />
+    <circle cx="38" cy="40" r="15" fill="#f3b6c6" />
+    <path d="M32 42 C32 31, 50 30, 52 42 C54 53, 40 58, 36 48" fill="none" stroke="#b95872" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M41 44 C41 38, 49 38, 49 44 C49 49, 43 51, 42 46" fill="none" stroke="#9e3f59" stroke-width="2.1" stroke-linecap="round" />
+  </svg>
+  <svg class="corner-rose rose-br" viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M56 52 C74 44, 88 56, 82 72 C68 74, 56 66, 56 52 Z" fill="#8fa88b" opacity="0.88" />
+    <path d="M46 60 C34 76, 44 92, 60 86 C64 74, 58 62, 46 60 Z" fill="#7c9678" opacity="0.88" />
+    <circle cx="44" cy="44" r="21" fill="#e99cb0" />
+    <circle cx="38" cy="40" r="15" fill="#f3b6c6" />
+    <path d="M32 42 C32 31, 50 30, 52 42 C54 53, 40 58, 36 48" fill="none" stroke="#b95872" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M41 44 C41 38, 49 38, 49 44 C49 49, 43 51, 42 46" fill="none" stroke="#9e3f59" stroke-width="2.1" stroke-linecap="round" />
+  </svg>
+
+  <canvas id="fx"></canvas>
+
+  <!-- Polar (We Bare Bears) -->
+  <div id="bearLane" class="bear-lane" aria-hidden="true">
+    <svg class="bear" viewBox="0 0 150 138">
+      <ellipse cx="75" cy="122" rx="34" ry="6" fill="rgba(58, 36, 41, 0.14)" />
+      <g class="bear-body">
+        <path class="mini-heart h1" style="--dx:-16px" d="M36 22 C36 16, 26 16, 26 23 C26 29, 36 35, 36 35 C36 35, 46 29, 46 23 C46 16, 36 16, 36 22 Z" />
+        <path class="mini-heart h2" style="--dx:18px" d="M114 18 C114 12, 104 12, 104 19 C104 25, 114 31, 114 31 C114 31, 124 25, 124 19 C124 12, 114 12, 114 18 Z" />
+        <path class="mini-heart h3" style="--dx:0px" d="M75 10 C75 4, 65 4, 65 11 C65 17, 75 23, 75 23 C75 23, 85 17, 85 11 C85 4, 75 4, 75 10 Z" />
+
+        <circle cx="48" cy="39" r="12" fill="#ffffff" stroke="#b8b5b8" stroke-width="2" />
+        <circle cx="102" cy="39" r="12" fill="#ffffff" stroke="#b8b5b8" stroke-width="2" />
+
+        <rect x="49" y="72" width="52" height="40" rx="20" fill="#ffffff" stroke="#b8b5b8" stroke-width="2" />
+        <rect x="42" y="34" width="66" height="52" rx="26" fill="#ffffff" stroke="#b8b5b8" stroke-width="2" />
+
+        <ellipse class="foot-l" cx="58" cy="111" rx="11" ry="6.5" fill="#ffffff" stroke="#b8b5b8" stroke-width="2" />
+        <ellipse class="foot-r" cx="92" cy="111" rx="11" ry="6.5" fill="#ffffff" stroke="#b8b5b8" stroke-width="2" />
+
+        <g id="bearEyes">
+          <circle cx="62" cy="57" r="3.4" fill="#2f2a2c" />
+          <circle cx="88" cy="57" r="3.4" fill="#2f2a2c" />
+        </g>
+
+        <ellipse cx="75" cy="64" rx="5.2" ry="3.4" fill="#2f2a2c" />
+        <path id="bearMouth" d="M 67 71 Q 75 76 83 71" fill="none" stroke="#2f2a2c" stroke-width="2.2" stroke-linecap="round" />
+
+        <path class="tear tear-l" d="M 59 63 C 56 69, 56 73, 59 75 C 62 73, 62 69, 59 63 Z" />
+        <path class="tear tear-r" d="M 91 63 C 88 69, 88 73, 91 75 C 94 73, 94 69, 91 63 Z" />
+      </g>
+    </svg>
+  </div>
+
+  <main class="stage">
+    <!-- Pregunta 1 -->
+    <section id="sceneP1" class="scene">
+      <div class="q-card">
+        <svg class="q-garland" viewBox="0 0 190 28" aria-hidden="true">
+          <path d="M12 22 Q95 2 178 22" fill="none" stroke="#7d987a" stroke-width="1.8" />
+          <ellipse cx="52" cy="13" rx="7" ry="3.5" fill="#8ea88b" transform="rotate(-18 52 13)" />
+          <ellipse cx="138" cy="13" rx="7" ry="3.5" fill="#8ea88b" transform="rotate(18 138 13)" />
+          <circle cx="95" cy="11" r="4.5" fill="#e99cb0" />
+        </svg>
+        <h1>¿Me consideras una persona <em>divertida y atrayente</em>?</h1>
+      </div>
+      <div class="actions">
+        <button id="p1Ok" class="btn-ok" type="button">Obvio, me caes genial</button>
+        <button id="p1No" class="btn-dodge" type="button">Nah, qué aburrido</button>
+      </div>
+    </section>
+
+    <!-- Frase intermedia 1 -->
+    <section id="sceneFrase1" class="scene">
+      <p class="frase-intermedia">
+        “Me gusta pensar que, al menos un ratito, logro sacarte una sonrisa sin intentarlo tanto.”
+      </p>
+    </section>
+
+    <!-- Pregunta 2 -->
+    <section id="sceneP2" class="scene">
+      <div class="q-card">
+        <svg class="q-garland" viewBox="0 0 190 28" aria-hidden="true">
+          <path d="M12 22 Q95 2 178 22" fill="none" stroke="#7d987a" stroke-width="1.8" />
+          <ellipse cx="52" cy="13" rx="7" ry="3.5" fill="#8ea88b" transform="rotate(-18 52 13)" />
+          <ellipse cx="138" cy="13" rx="7" ry="3.5" fill="#8ea88b" transform="rotate(18 138 13)" />
+          <circle cx="95" cy="11" r="4.5" fill="#e99cb0" />
+        </svg>
+        <h1>¿Te alegra que nos <em>hayamos conocido</em>?</h1>
+      </div>
+      <div class="actions">
+        <button id="p2Ok" class="btn-ok" type="button">Me encantó que nos conociéramos</button>
+        <button id="p2No" class="btn-dodge" type="button">Eras muy desapercibido, la verdad</button>
+      </div>
+    </section>
+
+    <!-- Frase intermedia 2 -->
+    <section id="sceneFrase2" class="scene">
+      <p class="frase-intermedia">
+        “Hay cruces de caminos que no vienen en ningún mapa, pero se quedan grabados.”
+      </p>
+    </section>
+
+    <!-- Pregunta 3 -->
+    <section id="sceneP3" class="scene">
+      <div class="q-card">
+        <svg class="q-garland" viewBox="0 0 190 28" aria-hidden="true">
+          <path d="M12 22 Q95 2 178 22" fill="none" stroke="#7d987a" stroke-width="1.8" />
+          <ellipse cx="52" cy="13" rx="7" ry="3.5" fill="#8ea88b" transform="rotate(-18 52 13)" />
+          <ellipse cx="138" cy="13" rx="7" ry="3.5" fill="#8ea88b" transform="rotate(18 138 13)" />
+          <circle cx="95" cy="11" r="4.5" fill="#ffd86b" />
+        </svg>
+        <h1>Si te pidiera salir a comer o explorar, <em>¿aceptarías</em>?</h1>
+      </div>
+      <div class="actions">
+        <button id="p3Ok" class="btn-ok" type="button">Me encantaría, sería divertido</button>
+        <button id="p3No" class="btn-dodge" type="button">Paso, hoy no</button>
+      </div>
+    </section>
+
+    <!-- Frase intermedia 3 -->
+    <section id="sceneFrase3" class="scene">
+      <p class="frase-intermedia">
+        “Compartir un buen momento contigo siempre se siente como un regalo que quiero guardar.”
+      </p>
+    </section>
+
+    <!-- Pregunta 4 -->
+    <section id="sceneP4" class="scene">
+      <div class="q-card">
+        <svg class="q-garland" viewBox="0 0 190 28" aria-hidden="true">
+          <path d="M12 22 Q95 2 178 22" fill="none" stroke="#7d987a" stroke-width="1.8" />
+          <ellipse cx="52" cy="13" rx="7" ry="3.5" fill="#8ea88b" transform="rotate(-18 52 13)" />
+          <ellipse cx="138" cy="13" rx="7" ry="3.5" fill="#8ea88b" transform="rotate(18 138 13)" />
+          <circle cx="95" cy="11" r="4.5" fill="#e63956" />
+        </svg>
+        <h1>¿Me <em>extrañarías</em> si me fuera de tu vida?</h1>
+      </div>
+      <div class="actions">
+        <button id="p4Ok" class="btn-ok" type="button">Sí, mucho</button>
+        <button id="p4No" class="btn-dodge" type="button">Ni me acordaría</button>
+      </div>
+    </section>
+
+    <!-- Frase de fondo durante los fuegos artificiales -->
+    <section id="sceneFondoFrase" class="scene">
+      <h1>Entre todos los <em>días</em></h1>
+      <p class="frase-fondo">
+        No sabes cuánto valoro tu compañía, tu forma de estar y lo bonito que se vuelve todo cuando estás cerca.
+      </p>
+    </section>
+
+    <!-- Cierre: Te aprecio mucho arriba + M caligráfica con bucles y corona floral -->
+    <section id="sceneMonograma" class="scene">
+      <p class="final-top">Te aprecio mucho</p>
+      <svg class="monogram" viewBox="0 0 280 280" aria-label="M floral elegante">
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path
+            class="draw-path heart-outline"
+            d="M140 245 C140 245 36 175 36 98 C36 62 64 40 94 40 C115 40 131 53 140 70 C149 53 165 40 186 40 C216 40 244 62 244 98 C244 175 140 245 140 245 Z"
+          />
+          <path
+            class="draw-path heart-halo"
+            d="M72 62 C58 76 54 98 62 118 M208 62 C222 76 226 98 218 118 M92 198 C118 220 162 220 188 198"
+          />
+          <path
+            class="draw-path heart-halo"
+            d="M62 86 L48 80 M58 106 L43 108 M218 86 L232 80 M222 106 L237 108 M116 218 L112 234 M164 218 L168 234"
+          />
+        </g>
+
+        <path
+          class="draw-path sig-m"
+          d="M66 176
+             C54 162, 66 130, 88 134
+             C104 137, 102 166, 84 174
+             C72 179, 86 154, 106 106
+             C114 88, 128 86, 132 106
+             C137 132, 134 162, 126 178
+             C123 184, 132 168, 144 136
+             C158 100, 178 82, 198 86
+             C212 89, 206 112, 192 114
+             C182 115, 184 102, 194 98
+             C182 126, 174 156, 182 172
+             C190 188, 216 184, 224 164
+             C230 149, 214 138, 202 148
+             C192 156, 198 176, 216 178"
+        />
+      </svg>
+      <p class="frase-fondo" style="margin-top: 2px;">
+        “Estar contigo tiene un valor que no se mide; de verdad te quiero y te aprecio más de lo que las palabras alcanzan.”
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const scenes = {
+      p1: document.getElementById("sceneP1"),
+      f1: document.getElementById("sceneFrase1"),
+      p2: document.getElementById("sceneP2"),
+      f2: document.getElementById("sceneFrase2"),
+      p3: document.getElementById("sceneP3"),
+      f3: document.getElementById("sceneFrase3"),
+      p4: document.getElementById("sceneP4"),
+      fondo: document.getElementById("sceneFondoFrase"),
+      mono: document.getElementById("sceneMonograma")
+    };
+
+    const bearLane = document.getElementById("bearLane");
+    const bearEyes = document.getElementById("bearEyes");
+    const bearMouth = document.getElementById("bearMouth");
+
+    let answeredCurrent = false;
+
+    function startWalkAndSit(targetScene) {
+      answeredCurrent = false;
+      bearLane.classList.remove("seated", "crying", "happy", "finale-jump", "fade-out", "walking");
+      bearEyes.innerHTML = '<circle cx="62" cy="57" r="3.4" fill="#2f2a2c" /><circle cx="88" cy="57" r="3.4" fill="#2f2a2c" />';
+      bearMouth.setAttribute("d", "M 67 71 Q 75 76 83 71");
+
+      requestAnimationFrame(() => {
+        bearLane.classList.add("walking");
+      });
+
+      setTimeout(() => {
+        bearLane.classList.remove("walking");
+        bearLane.classList.add("seated");
+        targetScene.classList.add("active");
+      }, 2400);
+    }
+
+    function hideDodgeForScene(scene) {
+      const prefix = "p" + scene.id.replace("sceneP", "");
+      const localBtn = scene.querySelector(".btn-dodge");
+      if (localBtn) localBtn.style.display = "none";
+      document.querySelectorAll("button.btn-dodge.escaped").forEach((b) => {
+        if (b.id.startsWith(prefix)) b.style.display = "none";
+      });
+    }
+
+    function attachCryDodge(btn) {
+      const cryAndDodge = (e) => {
+        if (answeredCurrent) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (!btn.classList.contains("escaped")) {
+          const rect = btn.getBoundingClientRect();
+          btn.style.width = `${rect.width}px`;
+          btn.classList.add("escaped");
+          document.body.appendChild(btn);
+        }
+
+        const bw = btn.offsetWidth || 170;
+        const bh = btn.offsetHeight || 44;
+        const pad = 28;
+        const maxX = Math.max(pad, window.innerWidth - bw - pad);
+        const maxY = Math.max(pad, window.innerHeight - bh - pad);
+
+        const nextX = Math.floor(pad + Math.random() * (maxX - pad));
+        const nextY = Math.floor(pad + Math.random() * (maxY - pad));
+
+        btn.style.left = `${nextX}px`;
+        btn.style.top = `${nextY}px`;
+        btn.style.transform = "none";
+
+        bearLane.classList.add("seated", "crying");
+        bearEyes.innerHTML = '<path d="M 57 59 Q 62 54 67 59 M 83 59 Q 88 54 93 59" fill="none" stroke="#2f2a2c" stroke-width="2.4" stroke-linecap="round" />';
+        bearMouth.setAttribute("d", "M 66 76 Q 75 68 84 76");
+      };
+
+      btn.addEventListener("pointerdown", cryAndDodge, { passive: false });
+      btn.addEventListener("click", (e) => {
+        if (answeredCurrent) return;
+        e.preventDefault();
+        e.stopPropagation();
+      });
+    }
+
+    function smileHeartsAndFade(cb, isFinale = false) {
+      answeredCurrent = true;
+      bearLane.classList.remove("crying");
+      bearLane.classList.add("seated", "happy");
+      if (isFinale) bearLane.classList.add("finale-jump");
+      bearEyes.innerHTML = '<path d="M 57 58 Q 62 52 67 58 M 83 58 Q 88 52 93 58" fill="none" stroke="#2f2a2c" stroke-width="2.5" stroke-linecap="round" />';
+      bearMouth.setAttribute("d", "M 65 70 Q 75 82 85 70");
+
+      const holdMs = isFinale ? 2100 : 1350;
+      const fadeMs = isFinale ? 3050 : 2100;
+
+      setTimeout(() => bearLane.classList.add("fade-out"), holdMs);
+      setTimeout(() => {
+        bearLane.classList.remove("seated", "happy", "finale-jump", "fade-out");
+        cb();
+      }, fadeMs);
+    }
+
+    function advanceQuestion(currentScene, phraseScene, nextScene) {
+      smileHeartsAndFade(() => {
+        hideDodgeForScene(currentScene);
+        currentScene.classList.remove("active");
+        setTimeout(() => phraseScene.classList.add("active"), 500);
+        setTimeout(() => phraseScene.classList.remove("active"), 5000);
+        setTimeout(() => startWalkAndSit(nextScene), 5600);
+      });
+    }
+
+    const pairs = [
+      ["p1Ok", "p1No", scenes.p1, scenes.f1, scenes.p2],
+      ["p2Ok", "p2No", scenes.p2, scenes.f2, scenes.p3],
+      ["p3Ok", "p3No", scenes.p3, scenes.f3, scenes.p4]
+    ];
+
+    pairs.forEach(([okId, noId, cur, frase, next]) => {
+      const okBtn = document.getElementById(okId);
+      const noBtn = document.getElementById(noId);
+      attachCryDodge(noBtn);
+      okBtn.addEventListener("click", () => advanceQuestion(cur, frase, next));
+    });
+
+    const p4Ok = document.getElementById("p4Ok");
+    const p4No = document.getElementById("p4No");
+    attachCryDodge(p4No);
+
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+    let sparks = [];
+    let yellowFlowers = [];
+    let fireworksActive = false;
+    let fireworkTimer = null;
+    let flowerTimer = null;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function launchHeartFirework(cx, cy, scale = 5.2, color = "#d65a7a") {
+      const points = 48;
+      for (let i = 0; i < points; i++) {
+        const t = (Math.PI * 2 * i) / points;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        sparks.push({
+          x: cx,
+          y: cy,
+          tx: cx + hx * scale,
+          ty: cy + hy * scale,
+          vx: hx * 0.14,
+          vy: hy * 0.14,
+          alpha: 0.95,
+          life: 0,
+          color
+        });
+      }
+    }
+
+    function spawnYellowFlowerBurst(originX, originY, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const speed = 2.6 + Math.random() * 5.4;
+        yellowFlowers.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3.6,
+          size: 7 + Math.random() * 7,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.16,
+          alpha: 1,
+          petalColor: Math.random() > 0.35 ? "#ffd43b" : "#ffe066"
+        });
+      }
+    }
+
+    function drawFlower(f) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.globalAlpha = Math.max(0, f.alpha);
+      ctx.fillStyle = f.petalColor;
+      for (let p = 0; p < 5; p++) {
+        const a = (Math.PI * 2 * p) / 5;
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(a) * f.size * 0.55, Math.sin(a) * f.size * 0.55, f.size * 0.45, f.size * 0.28, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#e69f00";
+      ctx.beginPath();
+      ctx.arc(0, 0, f.size * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function loopFx() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.life++;
+        s.x += (s.tx - s.x) * 0.08 + s.vx * 0.07;
+        s.y += (s.ty - s.y) * 0.08 + s.vy * 0.07 + s.life * 0.012;
+        s.alpha -= 0.011;
+        ctx.globalAlpha = Math.max(0, s.alpha);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        if (s.alpha <= 0) sparks.splice(i, 1);
+      }
+
+      for (let i = yellowFlowers.length - 1; i >= 0; i--) {
+        const f = yellowFlowers[i];
+        f.x += f.vx;
+        f.y += f.vy;
+        f.vy += 0.14;
+        f.vx *= 0.985;
+        f.rot += f.vRot;
+        f.alpha -= 0.012;
+        drawFlower(f);
+        if (f.alpha <= 0) yellowFlowers.splice(i, 1);
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loopFx);
+    }
+    loopFx();
+
+    p4Ok.addEventListener("click", () => {
+      const originX = canvas.width * 0.5;
+      const originY = canvas.height - 95;
+      spawnYellowFlowerBurst(originX, originY, 18);
+      flowerTimer = setInterval(() => {
+        spawnYellowFlowerBurst(
+          canvas.width * (0.2 + Math.random() * 0.6),
+          canvas.height * (0.45 + Math.random() * 0.42),
+          11
+        );
+      }, 320);
+
+      smileHeartsAndFade(() => {
+        clearInterval(flowerTimer);
+        hideDodgeForScene(scenes.p4);
+        scenes.p4.classList.remove("active");
+        fireworksActive = true;
+
+        const palette = ["#d65a7a", "#e48ca3", "#c99b52", "#b83b5e"];
+        const burst = () => {
+          if (!fireworksActive) return;
+          const cx = canvas.width * (0.18 + Math.random() * 0.64);
+          const cy = canvas.height * (0.18 + Math.random() * 0.42);
+          launchHeartFirework(cx, cy, 4.4 + Math.random() * 3.2, palette[Math.floor(Math.random() * palette.length)]);
+        };
+
+        burst();
+        fireworkTimer = setInterval(burst, 620);
+
+        setTimeout(() => scenes.fondo.classList.add("active"), 900);
+        setTimeout(() => {
+          scenes.fondo.classList.remove("active");
+          setTimeout(() => {
+            scenes.mono.classList.add("active");
+            fireworksActive = false;
+            clearInterval(fireworkTimer);
+          }, 850);
+        }, 8600);
+      }, true);
+    });
+
+    startWalkAndSit(scenes.p1);
+  </script>
+</body>
+</html>
+
+
+
